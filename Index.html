@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Minhas Finanças</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f2f4f7; margin: 0; padding: 14px; }
+    .container { max-width: 520px; margin: 0 auto; }
+    h1 { text-align: center; color: #1f3a5f; margin: 8px 0 14px; }
+    h3 { margin: 0 0 8px; color: #1f3a5f; }
+    .card { background: white; padding: 14px; border-radius: 10px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    .abas { display: flex; gap: 6px; margin-bottom: 14px; }
+    .abas button { flex: 1; padding: 12px 4px; font-size: 15px; border: none; border-radius: 8px; background: #d5dbe5; color: #1f3a5f; cursor: pointer; }
+    .abas button.ativa { background: #1f3a5f; color: white; }
+    input, select, button { width: 100%; padding: 10px; margin-top: 8px; font-size: 16px; box-sizing: border-box; }
+    .btn { background: #1f3a5f; color: white; border: none; border-radius: 6px; cursor: pointer; }
+    .saldo { font-size: 30px; font-weight: bold; text-align: center; }
+    .positivo { color: #1b8a3a; }
+    .negativo { color: #c0392b; }
+    .linha { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; gap: 6px; flex-wrap: wrap; }
+    .linha .info { flex: 1; min-width: 150px; }
+    .botoes { display: flex; gap: 4px; flex-wrap: wrap; }
+    .pequeno { font-size: 13px; color: #666; }
+    .pago { color: #1b8a3a; font-weight: bold; }
+    .aberto { color: #b9770e; font-weight: bold; }
+    .atrasado { color: #c0392b; font-weight: bold; }
+    .linha.fundo-atrasado { background: #fdecea; }
+    .mini { width: auto; padding: 8px 10px; margin: 0; font-size: 14px; border: none; border-radius: 6px; cursor: pointer; }
+    .mini.verde { background: #1b8a3a; color: white; }
+    .mini.cinza { background: #bbb; color: #222; }
+    .mini.azul { background: #2e6fbd; color: white; }
+    .mini.x { background: #eee; color: #c0392b; }
+    .oculto { display: none; }
+    .resumo { display: flex; justify-content: space-between; text-align: center; }
+    .resumo div { flex: 1; }
+    .resumo b { display: block; font-size: 18px; }
+    .formas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; text-align: center; }
+    .formas div { background: #f2f4f7; border-radius: 7px; padding: 8px 4px; }
+    .formas b { display: block; font-size: 15px; margin-top: 3px; }
+    .titulo-turno { background: #1f3a5f; color: white; padding: 8px 10px; border-radius: 6px; margin: 10px 0 4px; font-weight: bold; display: flex; justify-content: space-between; }
+    .edicao { background: #eef3fa; padding: 10px; border-radius: 8px; margin: 6px 0; width: 100%; }
+    .edicao .rotulo { font-size: 13px; color: #1f3a5f; margin-top: 8px; display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Minhas Finanças</h1>
+
+    <div class="abas">
+      <button id="abaResumo" class="ativa" onclick="trocarAba('resumo')">Resumo</button>
+      <button id="abaAlunos" onclick="trocarAba('alunos')">Alunos</button>
+      <button id="abaGastos" onclick="trocarAba('gastos')">Gastos</button>
+      <button id="abaFixas" onclick="trocarAba('fixas')">Contas fixas</button>
+    </div>
+
+    <!-- ========== TELA RESUMO ========== -->
+    <div id="telaResumo">
+      <div class="card">
+        <h3>Mês do resumo</h3>
+        <input id="mesResumo" type="month" onchange="sincronizarMes(this.value)">
+        <div class="resumo" style="margin-top:12px">
+          <div><span class="pequeno">Entradas</span><b id="sumEntradas" class="positivo">R$ 0,00</b></div>
+          <div><span class="pequeno">Gastos</span><b id="sumGastos" class="negativo">R$ 0,00</b></div>
+        </div>
+        <div style="margin-top:14px"><span class="pequeno">Saldo final</span><div id="sumSaldo" class="saldo">R$ 0,00</div></div>
+        <div class="pequeno" style="margin-top:12px">Entradas por forma de pagamento</div>
+        <div id="sumFormasEntrada" class="formas"></div>
+        <div class="pequeno" style="margin-top:12px">Gastos por forma de pagamento</div>
+        <div id="sumFormasGasto" class="formas"></div>
+        <div id="sumPendencias" class="pequeno" style="margin-top:12px"></div>
+      </div>
+
+      <div class="card">
+        <h3>Cópia de segurança</h3>
+        <div class="pequeno">Seus dados ficam só neste navegador. Copie o texto abaixo de vez em quando e guarde numa nota ou mande para você no WhatsApp. Para restaurar, cole o texto na caixa e toque em Restaurar.</div>
+        <button class="btn" onclick="copiarCopia()">Copiar cópia dos dados</button>
+        <textarea id="textoCopia" rows="4" placeholder="A cópia aparece aqui. Para restaurar, cole o texto aqui." style="width:100%;margin-top:8px"></textarea>
+        <button class="btn" style="background:#2e6fbd" onclick="restaurarTexto()">Restaurar do texto colado</button>
+        <div class="pequeno" style="margin-top:10px">Só no Chrome (não use no Acode): </div>
+        <button class="btn" style="background:#7f8c8d" onclick="baixarCopia()">Baixar como arquivo</button>
+        <button class="btn" style="background:#7f8c8d" onclick="document.getElementById('arquivoCopia').click()">Restaurar de um arquivo</button>
+        <input id="arquivoCopia" type="file" accept=".json,application/json" class="oculto" onchange="restaurarCopia(this)">
+        <div id="infoCopia" class="pequeno" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <!-- ========== TELA DOS ALUNOS ========== -->
+    <div id="telaAlunos">
+      <div class="card">
+        <h3>Mês</h3>
+        <input id="mesSelecionado" type="month" onchange="mudouMes()">
+        <div class="resumo" style="margin-top:12px">
+          <div><span class="pequeno">Recebido</span><b id="resRecebido" class="positivo">R$ 0,00</b></div>
+          <div><span class="pequeno">A receber</span><b id="resAberto" style="color:#b9770e">R$ 0,00</b></div>
+          <div><span class="pequeno">Atrasado</span><b id="resAtrasado" class="negativo">R$ 0,00</b></div>
+        </div>
+        <div class="pequeno" style="margin-top:12px">Mensalidades recebidas por forma</div>
+        <div id="alunosFormas" class="formas"></div>
+      </div>
+
+      <div class="card">
+        <h3>Mensalidades do mês</h3>
+        <input id="buscaAluno" type="search" placeholder="Pesquisar aluno pelo nome..." oninput="mostrarAlunos()">
+        <div id="contaBusca" class="pequeno" style="margin-top:6px"></div>
+        <div id="listaAlunos"></div>
+      </div>
+
+      <div class="card">
+        <h3>Novo aluno / responsável</h3>
+        <input id="alunoNome" type="text" placeholder="Nome (ex: Maria - mãe do João)">
+        <input id="alunoValor" type="number" step="0.01" placeholder="Valor da mensalidade (ex: 250.00)">
+        <input id="alunoDia" type="number" min="1" max="31" placeholder="Dia do vencimento (1 a 31)">
+        <label class="pequeno">Mês de início da mensalidade</label>
+        <input id="alunoInicio" type="month">
+        <select id="alunoTurno">
+          <option value="manha">Turno: Manhã</option>
+          <option value="tarde">Turno: Tarde</option>
+        </select>
+        <button class="btn" onclick="adicionarAluno()">Cadastrar aluno</button>
+      </div>
+    </div>
+
+    <!-- ========== TELA DOS GASTOS ========== -->
+    <div id="telaGastos" class="oculto">
+      <div class="card">
+        <h3>Mês dos gastos</h3>
+        <input id="mesGastos" type="month" onchange="sincronizarMes(this.value)">
+      </div>
+
+      <div class="card">
+        <div>Saldo atual</div>
+        <div id="saldo" class="saldo">R$ 0,00</div>
+        <div class="resumo" style="margin-top:10px">
+          <div><span class="pequeno">Entradas</span><b id="totEntradas" class="positivo">R$ 0,00</b></div>
+          <div><span class="pequeno">Gastos</span><b id="totGastos" class="negativo">R$ 0,00</b></div>
+        </div>
+        <div class="pequeno" style="margin-top:12px">Entradas por forma</div><div id="gastosFormasEntrada" class="formas"></div>
+        <div class="pequeno" style="margin-top:12px">Gastos por forma</div><div id="gastosFormasGasto" class="formas"></div>
+      </div>
+
+      <div class="card">
+        <h3>Nova movimentação</h3>
+        <input id="descricao" type="text" placeholder="Descrição (ex: Abastecimento)">
+        <input id="valor" type="number" step="0.01" placeholder="Valor (ex: 150.00)">
+        <select id="tipo" onchange="atualizarCategorias()">
+          <option value="gasto">Gasto (paguei)</option>
+          <option value="entrada">Entrada (recebi)</option>
+        </select>
+        <select id="categoria"></select>
+        <label class="pequeno" for="formaMov">Forma de pagamento</label>
+        <select id="formaMov"><option value="Dinheiro">Dinheiro</option><option value="Pix">Pix</option><option value="Cartão">Cartão</option></select>
+        <button class="btn" onclick="adicionarMov()">Adicionar</button>
+      </div>
+
+      <div class="card">
+        <h3>Gastos por categoria (todos os meses)</h3>
+        <div id="porCategoria"></div>
+      </div>
+
+      <div class="card">
+        <h3>Histórico</h3>
+        <div id="listaMov"></div>
+      </div>
+    </div>
+
+    <!-- ========== TELA DAS CONTAS FIXAS ========== -->
+    <div id="telaFixas" class="oculto">
+      <div class="card">
+        <h3>Mês</h3>
+        <input id="mesFixas" type="month" onchange="mudouMesFixas()">
+        <div class="resumo" style="margin-top:12px">
+          <div><span class="pequeno">Pago</span><b id="fxPago" class="positivo">R$ 0,00</b></div>
+          <div><span class="pequeno">A pagar</span><b id="fxAberto" style="color:#b9770e">R$ 0,00</b></div>
+          <div><span class="pequeno">Atrasado</span><b id="fxAtrasado" class="negativo">R$ 0,00</b></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Contas fixas do mês</h3>
+        <div class="pequeno">Toque em Valor do mês para ajustar a conta só deste mês (ex: luz e água).</div>
+        <div id="listaFixas"></div>
+      </div>
+
+      <div class="card">
+        <h3>Nova conta fixa</h3>
+        <input id="fixaNome" type="text" placeholder="Nome (ex: Água, Financiamento)">
+        <input id="fixaValor" type="number" step="0.01" placeholder="Valor padrão (ex: 120.00)">
+        <input id="fixaDia" type="number" min="1" max="31" placeholder="Dia do vencimento (1 a 31)">
+        <label class="pequeno">Mês de início da conta</label>
+        <input id="fixaInicio" type="month">
+        <button class="btn" onclick="adicionarFixa()">Cadastrar conta fixa</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ====== DADOS GUARDADOS NO NAVEGADOR ======
+    // (mesmos nomes da versão 3, então seus dados continuam aqui)
+    let alunos = JSON.parse(localStorage.getItem('v3_alunos')) || [];
+    let movs = JSON.parse(localStorage.getItem('v3_movs')) || [];
+    let fixas = JSON.parse(localStorage.getItem('v4_fixas')) || [];
+
+    const categoriasGasto = ['Combustível', 'Manutenção da van', 'Alimentação', 'Moradia', 'Contas fixas', 'Lazer', 'Outros'];
+    const categoriasEntrada = ['Mensalidade', 'Trabalho particular', 'Outros'];
+
+    // Guarda qual aluno ou conta está sendo editado no momento
+    let editandoAluno = null;
+    let editandoFixa = null;
+    let ajustandoValorFixa = null;
+
+    function salvar() {
+      localStorage.setItem('v3_alunos', JSON.stringify(alunos));
+      localStorage.setItem('v3_movs', JSON.stringify(movs));
+      localStorage.setItem('v4_fixas', JSON.stringify(fixas));
+    }
+
+    function dinheiro(n) {
+      return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    const formasPagamento = ['Dinheiro', 'Pix', 'Cartão'];
+    function desenharFormas(elementoId, totais) {
+      const el = document.getElementById(elementoId);
+      if (!el) return;
+      el.innerHTML = formasPagamento.map(f =>
+        '<div><span class="pequeno">' + f + '</span><b>' + dinheiro(totais[f] || 0) + '</b></div>'
+      ).join('');
+    }
+
+
+    function hojeTexto() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function trocarAba(aba) {
+      document.getElementById('telaResumo').classList.toggle('oculto', aba !== 'resumo');
+      document.getElementById('telaAlunos').classList.toggle('oculto', aba !== 'alunos');
+      document.getElementById('telaGastos').classList.toggle('oculto', aba !== 'gastos');
+      document.getElementById('telaFixas').classList.toggle('oculto', aba !== 'fixas');
+      document.getElementById('abaResumo').classList.toggle('ativa', aba === 'resumo');
+      document.getElementById('abaAlunos').classList.toggle('ativa', aba === 'alunos');
+      document.getElementById('abaGastos').classList.toggle('ativa', aba === 'gastos');
+      document.getElementById('abaFixas').classList.toggle('ativa', aba === 'fixas');
+    }
+
+    // ====== ALUNOS ======
+    function mudouMes() { sincronizarMes(document.getElementById('mesSelecionado').value); }
+    function mudouMesFixas() { sincronizarMes(document.getElementById('mesFixas').value); }
+    function sincronizarMes(mes) {
+      if (!mes) return;
+      ['mesSelecionado','mesFixas','mesResumo','mesGastos'].forEach(id => { const el=document.getElementById(id); if(el) el.value=mes; });
+      editandoAluno = null; editandoFixa = null; ajustandoValorFixa = null;
+      mostrarAlunos(); mostrarFixas(); mostrarGastos(); mostrarResumo();
+    }
+
+    function adicionarAluno() {
+      const nome = document.getElementById('alunoNome').value.trim();
+      const valor = parseFloat(document.getElementById('alunoValor').value);
+      const dia = parseInt(document.getElementById('alunoDia').value);
+      const turno = document.getElementById('alunoTurno').value;
+      const inicio = document.getElementById('alunoInicio').value || document.getElementById('mesSelecionado').value || hojeTexto().substring(0,7);
+
+      if (!nome || isNaN(valor) || valor <= 0 || isNaN(dia) || dia < 1 || dia > 31) {
+        alert('Preencha o nome, um valor maior que zero e um dia de vencimento entre 1 e 31.');
+        return;
+      }
+
+      alunos.push({ id: Date.now(), nome: nome, valor: valor, dia: dia, turno: turno, inicio: inicio, pagos: {} });
+      salvar();
+      document.getElementById('alunoNome').value = '';
+      document.getElementById('alunoValor').value = '';
+      document.getElementById('alunoDia').value = '';
+      document.getElementById('alunoInicio').value = '';
+      mostrarAlunos();
+    }
+
+    // Encerra o aluno: ele continua no histórico até o último mês escolhido
+    function encerrarAluno(id) {
+      const aluno = alunos.find(a => a.id === id);
+      const mesAtual = document.getElementById('mesSelecionado').value;
+      const resp = prompt('Qual foi o ÚLTIMO mês deste aluno com você?\nUse o formato AAAA-MM (ex: ' + mesAtual + ').\nEle continua aparecendo nesse mês e nos anteriores, e some dos seguintes.', mesAtual);
+      if (resp === null) return;
+      const mesFim = resp.trim();
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mesFim)) { alert('Mês inválido. Use o formato AAAA-MM, por exemplo ' + mesAtual + '.'); return; }
+      if (aluno.inicio && mesFim < aluno.inicio) { alert('O último mês não pode ser antes do mês de início (' + aluno.inicio + ').'); return; }
+      aluno.fim = mesFim;
+      salvar();
+      mostrarAlunos();
+      mostrarResumo();
+    }
+
+    function reativarAluno(id) {
+      const aluno = alunos.find(a => a.id === id);
+      if (!confirm('Reativar este aluno? Ele volta a aparecer em todos os meses a partir do início.')) return;
+      delete aluno.fim;
+      salvar();
+      mostrarAlunos();
+      mostrarResumo();
+    }
+
+    function removerAluno(id) {
+      if (!confirm('APAGAR DE VEZ este aluno? Todo o histórico de pagamentos dele será apagado. Se ele só saiu da escola, use "Encerrar" para manter o histórico.')) return;
+      alunos = alunos.filter(a => a.id !== id);
+      // Também tira das entradas as mensalidades já lançadas por esse aluno
+      movs = movs.filter(m => !(m.origem && m.origem.split('|')[0] === String(id)));
+      salvar();
+      mostrarAlunos();
+      mostrarGastos();
+    }
+
+    function abrirEdicaoAluno(id) {
+      editandoAluno = id;
+      mostrarAlunos();
+    }
+
+    function cancelarEdicaoAluno() {
+      editandoAluno = null;
+      mostrarAlunos();
+    }
+
+    function salvarEdicaoAluno(id) {
+      const nome = document.getElementById('edNome').value.trim();
+      const valor = parseFloat(document.getElementById('edValor').value);
+      const dia = parseInt(document.getElementById('edDia').value);
+      const turno = document.getElementById('edTurno').value;
+
+      if (!nome || isNaN(valor) || valor <= 0 || isNaN(dia) || dia < 1 || dia > 31) {
+        alert('Preencha o nome, um valor maior que zero e um dia entre 1 e 31.');
+        return;
+      }
+
+      const aluno = alunos.find(a => a.id === id);
+      if (valor !== aluno.valor) {
+        const mesEd = document.getElementById('mesSelecionado').value;
+        const mesAntes = (function (m) { let y = +m.substring(0,4), mo = +m.substring(5,7) - 1; if (mo < 1) { mo = 12; y--; } return y + '-' + String(mo).padStart(2,'0'); })(mesEd);
+        if (!aluno.historicoValor) aluno.historicoValor = [];
+        aluno.historicoValor.push({ ate: mesAntes, valor: aluno.valor });
+      }
+      aluno.nome = nome;
+      aluno.valor = valor;
+      aluno.dia = dia;
+      aluno.turno = turno;
+      aluno.inicio = document.getElementById('edInicio').value || aluno.inicio || '';
+      const fimEd = document.getElementById('edFim').value;
+      if (fimEd && aluno.inicio && fimEd < aluno.inicio) { alert('O último mês não pode ser antes do mês de início.'); return; }
+      if (fimEd) aluno.fim = fimEd; else delete aluno.fim;
+      editandoAluno = null;
+      salvar();
+      mostrarAlunos();
+    }
+
+    // Marca como pago e lança automaticamente nas entradas
+    function marcarPago(id) {
+      const mes = document.getElementById('mesSelecionado').value;
+      const aluno = alunos.find(a => a.id === id);
+      const escolha = prompt('Como o aluno pagou?\\n1 - Dinheiro\\n2 - Pix\\n3 - Cartão', '2');
+      if (escolha === null) return;
+      const mapa = { '1': 'Dinheiro', '2': 'Pix', '3': 'Cartão' };
+      const forma = mapa[escolha.trim()];
+      if (!forma) { alert('Escolha 1 para Dinheiro, 2 para Pix ou 3 para Cartão.'); return; }
+      aluno.pagos[mes] = { data: hojeTexto(), forma: forma };
+      movs = movs.filter(m => m.origem !== id + '|' + mes);
+      movs.push({ id: Date.now(), descricao: 'Mensalidade - ' + aluno.nome + ' (' + mes + ')', valor: valorAlunoNoMes(aluno, mes), tipo: 'entrada', categoria: 'Mensalidade', mes: mes, origem: id + '|' + mes, forma: forma });
+      salvar();
+      mostrarAlunos();
+      mostrarGastos();
+    }
+
+    // Desfaz o pagamento e tira a entrada correspondente
+    function desmarcarPago(id) {
+      const mes = document.getElementById('mesSelecionado').value;
+      const aluno = alunos.find(a => a.id === id);
+      delete aluno.pagos[mes];
+      movs = movs.filter(m => m.origem !== id + '|' + mes);
+      salvar();
+      mostrarAlunos();
+      mostrarGastos();
+    }
+
+    // Valor da mensalidade num mês: reajustes valem só do mês em que foram feitos em diante
+    function valorAlunoNoMes(a, mes) {
+      if (a.historicoValor && a.historicoValor.length) {
+        const vigentes = a.historicoValor.filter(h => h.ate >= mes).sort((x, y) => x.ate < y.ate ? -1 : 1);
+        if (vigentes.length) return vigentes[0].valor;
+      }
+      return a.valor;
+    }
+
+    // Desenha uma linha de aluno (ou o formulário de edição dele)
+    function criarLinhaAluno(a, mes, hoje, totais) {
+      const valorMes = valorAlunoNoMes(a, mes);
+      const ultimoDiaDoMes = new Date(parseInt(mes.substring(0, 4)), parseInt(mes.substring(5, 7)), 0).getDate();
+      const diaVenc = Math.min(a.dia, ultimoDiaDoMes);
+      const vencimento = mes + '-' + String(diaVenc).padStart(2, '0');
+      const pagou = a.pagos[mes];
+      const mesesPendentes = [];
+      if (a.inicio) {
+        let cursor = a.inicio;
+        const hojeMes = hoje.substring(0,7);
+        while (cursor < hojeMes && (!a.fim || cursor <= a.fim)) {
+          const ult = new Date(parseInt(cursor.substring(0,4)), parseInt(cursor.substring(5,7)), 0).getDate();
+          const venc = cursor + '-' + String(Math.min(a.dia,ult)).padStart(2,'0');
+          if (!a.pagos[cursor] && venc < hoje) mesesPendentes.push(cursor);
+          const parts=cursor.split('-'); let y=+parts[0], m=+parts[1]+1; if(m>12){m=1;y++;}
+          cursor=y+'-'+String(m).padStart(2,'0');
+        }
+      }
+
+      let status, classe, fundo = '', botao;
+      if (pagou) {
+        status = 'Pago'; classe = 'pago'; totais.recebido += valorMes;
+        const formaAluno = (typeof pagou === 'object' && pagou.forma) ? pagou.forma : null;
+        if (formaAluno && totais.formas[formaAluno] !== undefined) totais.formas[formaAluno] += valorMes;
+        botao = '<button class="mini cinza" onclick="desmarcarPago(' + a.id + ')">Desfazer</button>';
+      } else if (vencimento < hoje) {
+        status = 'ATRASADO'; classe = 'atrasado'; fundo = ' fundo-atrasado'; totais.atrasado += valorMes;
+        botao = '<button class="mini verde" onclick="marcarPago(' + a.id + ')">Marcar pago</button>';
+      } else {
+        status = 'Em aberto'; classe = 'aberto'; totais.aberto += valorMes;
+        botao = '<button class="mini verde" onclick="marcarPago(' + a.id + ')">Marcar pago</button>';
+      }
+
+      const div = document.createElement('div');
+      div.className = 'linha' + fundo;
+
+      if (editandoAluno === a.id) {
+        div.innerHTML = '<div class="edicao">' +
+          '<b>Editando aluno</b>' +
+          '<span class="rotulo">Nome</span><input id="edNome" type="text" value="' + a.nome.replace(/"/g, '&quot;') + '">' +
+          '<span class="rotulo">Valor da mensalidade (vale a partir do mês aberto na tela)</span><input id="edValor" type="number" step="0.01" value="' + valorMes + '">' +
+          '<span class="rotulo">Dia do vencimento</span><input id="edDia" type="number" min="1" max="31" value="' + a.dia + '">' +
+          '<span class="rotulo">Mês de início</span><input id="edInicio" type="month" value="' + (a.inicio || '') + '">' +
+          '<span class="rotulo">Último mês com você (deixe vazio se ainda está)</span><input id="edFim" type="month" value="' + (a.fim || '') + '">' +
+          '<span class="rotulo">Turno</span><select id="edTurno">' +
+            '<option value="manha"' + ((a.turno || 'manha') === 'manha' ? ' selected' : '') + '>Manhã</option>' +
+            '<option value="tarde"' + (a.turno === 'tarde' ? ' selected' : '') + '>Tarde</option></select>' +
+          '<div class="botoes" style="margin-top:10px">' +
+            '<button class="mini verde" onclick="salvarEdicaoAluno(' + a.id + ')">Salvar</button>' +
+            '<button class="mini cinza" onclick="cancelarEdicaoAluno()">Cancelar</button>' +
+          '</div></div>';
+        return div;
+      }
+
+      div.innerHTML = '<div class="info"><div>' + a.nome + '</div>' +
+        '<div class="pequeno">' + dinheiro(valorMes) + ' · vence dia ' + diaVenc + '</div>' +
+        (a.fim ? '<div class="pequeno" style="color:#7f8c8d">' + (a.fim === mes ? 'Último mês com você' : 'Saiu após ' + a.fim) + '</div>' : '') +
+        '<div class="' + classe + '">' + status + (status==='ATRASADO' ? ' · mês: ' + mes : '') + '</div>' +
+        (pagou ? '<div class="pequeno">Forma: ' + ((typeof pagou === 'object' && pagou.forma) ? pagou.forma : 'não informada') + '</div>' : '') +
+        (pagou ? '<div class="pequeno">Forma: ' + ((typeof pagou === 'object' && pagou.forma) ? pagou.forma : 'não informada') + '</div>' : '') +
+        (mesesPendentes.length ? '<div class="atrasado pequeno">Pendências: ' + mesesPendentes.join(', ') + '</div>' : '') + '</div>' +
+        '<div class="botoes">' + botao +
+        '<button class="mini azul" onclick="abrirEdicaoAluno(' + a.id + ')">Editar</button>' +
+        (a.fim && a.fim <= mes
+          ? '<button class="mini verde" onclick="reativarAluno(' + a.id + ')">Reativar</button>'
+          : '<button class="mini cinza" onclick="encerrarAluno(' + a.id + ')">Encerrar</button>') +
+        '<button class="mini x" onclick="removerAluno(' + a.id + ')">X</button></div>';
+      return div;
+    }
+
+    function normalizarTexto(t) {
+      return (t || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+    function combinaBusca(nome) {
+      const el = document.getElementById('buscaAluno');
+      const termo = el ? normalizarTexto(el.value) : '';
+      if (!termo) return true;
+      return normalizarTexto(nome).indexOf(termo) !== -1;
+    }
+
+    function mostrarAlunos() {
+      const mesInput = document.getElementById('mesSelecionado');
+      if (!mesInput.value) mesInput.value = hojeTexto().substring(0, 7);
+      const mes = mesInput.value;
+      const hoje = hojeTexto();
+      const totais = { recebido: 0, aberto: 0, atrasado: 0, formas: { 'Dinheiro': 0, 'Pix': 0, 'Cartão': 0 } };
+
+      const lista = document.getElementById('listaAlunos');
+      lista.innerHTML = '';
+
+      if (alunos.length === 0) {
+        lista.innerHTML = '<div class="pequeno">Nenhum aluno cadastrado ainda. Use o formulário abaixo.</div>';
+      }
+
+      const turnos = [
+        { chave: 'manha', nome: 'Manhã' },
+        { chave: 'tarde', nome: 'Tarde' }
+      ];
+
+      turnos.forEach(t => {
+        const doTurno = alunos
+          .filter(a => (a.turno || 'manha') === t.chave && (!a.inicio || a.inicio <= mes) && (!a.fim || a.fim >= mes) && combinaBusca(a.nome))
+          .sort((x, y) => x.dia - y.dia);
+
+        if (alunos.length === 0) return;
+
+        const titulo = document.createElement('div');
+        titulo.className = 'titulo-turno';
+        titulo.innerHTML = '<span>' + t.nome + '</span><span>' + doTurno.length + ' aluno(s)</span>';
+        lista.appendChild(titulo);
+
+        if (doTurno.length === 0) {
+          const vazio = document.createElement('div');
+          vazio.className = 'pequeno';
+          vazio.style.padding = '8px 0';
+          vazio.textContent = 'Nenhum aluno neste turno.';
+          lista.appendChild(vazio);
+        }
+
+        doTurno.forEach(a => lista.appendChild(criarLinhaAluno(a, mes, hoje, totais)));
+      });
+
+      document.getElementById('resRecebido').textContent = dinheiro(totais.recebido);
+      document.getElementById('resAberto').textContent = dinheiro(totais.aberto);
+      document.getElementById('resAtrasado').textContent = dinheiro(totais.atrasado);
+      desenharFormas('alunosFormas', totais.formas);
+
+      const campo = document.getElementById('buscaAluno');
+      const aviso = document.getElementById('contaBusca');
+      if (campo && aviso) {
+        const termo = campo.value.trim();
+        if (!termo) { aviso.textContent = alunos.length + ' aluno(s) cadastrado(s) no total' + (alunos.filter(a => a.fim).length ? ' (' + alunos.filter(a => a.fim).length + ' já encerrado(s)).' : '.'); }
+        else {
+          const achados = alunos.filter(a => combinaBusca(a.nome));
+          aviso.textContent = achados.length
+            ? achados.length + ' aluno(s) encontrado(s) com "' + termo + '".'
+            : 'Nenhum aluno cadastrado com "' + termo + '".';
+        }
+      }
+    }
+
+    // ====== CONTAS FIXAS ======
+    function adicionarFixa() {
+      const nome = document.getElementById('fixaNome').value.trim();
+      const valor = parseFloat(document.getElementById('fixaValor').value);
+      const dia = parseInt(document.getElementById('fixaDia').value);
+
+      if (!nome || isNaN(valor) || valor <= 0 || isNaN(dia) || dia < 1 || dia > 31) {
+        alert('Preencha o nome, um valor maior que zero e um dia de vencimento entre 1 e 31.');
+        return;
+      }
+
+      const inicioFixa = document.getElementById('fixaInicio').value || document.getElementById('mesFixas').value || hojeTexto().substring(0,7);
+      fixas.push({ id: Date.now(), nome: nome, valor: valor, dia: dia, inicio: inicioFixa, ajustes: {}, pagos: {} });
+      salvar();
+      document.getElementById('fixaNome').value = '';
+      document.getElementById('fixaValor').value = '';
+      document.getElementById('fixaDia').value = '';
+      document.getElementById('fixaInicio').value = '';
+      mostrarFixas();
+    }
+
+    function removerFixa(id) {
+      if (!confirm('APAGAR DE VEZ esta conta fixa? Todo o histórico e os gastos já lançados dela serão apagados. Se ela só acabou, use "Encerrar" para manter o histórico.')) return;
+      fixas = fixas.filter(f => f.id !== id);
+      movs = movs.filter(m => !(m.origem && m.origem.indexOf('fixa' + id + '|') === 0));
+      salvar();
+      mostrarFixas();
+      mostrarGastos();
+    }
+
+    // Valor da conta num mês: ajuste do mês > último valor padrão vigente até aquele mês > valor atual
+    function encerrarFixa(id) {
+      const f = fixas.find(x => x.id === id);
+      const mesAtual = document.getElementById('mesFixas').value;
+      const resp = prompt('Qual foi o ÚLTIMO mês desta conta?\nUse o formato AAAA-MM (ex: ' + mesAtual + ').\nEla continua aparecendo nesse mês e nos anteriores, e some dos seguintes.', mesAtual);
+      if (resp === null) return;
+      const mesFim = resp.trim();
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mesFim)) { alert('Mês inválido. Use o formato AAAA-MM, por exemplo ' + mesAtual + '.'); return; }
+      if (f.inicio && mesFim < f.inicio) { alert('O último mês não pode ser antes do mês de início (' + f.inicio + ').'); return; }
+      f.fim = mesFim;
+      salvar(); mostrarFixas(); mostrarGastos();
+    }
+
+    function reativarFixa(id) {
+      const f = fixas.find(x => x.id === id);
+      if (!confirm('Reativar esta conta? Ela volta a aparecer em todos os meses a partir do início.')) return;
+      delete f.fim;
+      salvar(); mostrarFixas(); mostrarGastos();
+    }
+
+    function valorDaFixaNoMes(f, mes) {
+      if (f.ajustes && f.ajustes[mes] !== undefined) return f.ajustes[mes];
+      if (f.historicoValor && f.historicoValor.length) {
+        const vigentes = f.historicoValor.filter(h => h.ate >= mes).sort((a, b) => a.ate < b.ate ? -1 : 1);
+        if (vigentes.length) return vigentes[0].valor;
+      }
+      return f.valor;
+    }
+
+    function abrirEdicaoFixa(id) {
+      editandoFixa = id;
+      ajustandoValorFixa = null;
+      mostrarFixas();
+    }
+
+    function abrirAjusteValor(id) {
+      ajustandoValorFixa = id;
+      editandoFixa = null;
+      mostrarFixas();
+    }
+
+    function cancelarFixa() {
+      editandoFixa = null;
+      ajustandoValorFixa = null;
+      mostrarFixas();
+    }
+
+    // Edita nome, valor padrão e dia da conta (vale para os próximos meses)
+    function salvarEdicaoFixa(id) {
+      const nome = document.getElementById('efNome').value.trim();
+      const valor = parseFloat(document.getElementById('efValor').value);
+      const dia = parseInt(document.getElementById('efDia').value);
+
+      if (!nome || isNaN(valor) || valor <= 0 || isNaN(dia) || dia < 1 || dia > 31) {
+        alert('Preencha o nome, um valor maior que zero e um dia entre 1 e 31.');
+        return;
+      }
+
+      const f = fixas.find(x => x.id === id);
+      const mesEdicao = document.getElementById('mesFixas').value;
+      if (valor !== f.valor) {
+        // meses anteriores ao mês que você está vendo continuam com o valor antigo
+        const mesAntes = (function (m) { let y = +m.substring(0,4), mo = +m.substring(5,7) - 1; if (mo < 1) { mo = 12; y--; } return y + '-' + String(mo).padStart(2,'0'); })(mesEdicao);
+        if (!f.historicoValor) f.historicoValor = [];
+        f.historicoValor.push({ ate: mesAntes, valor: f.valor });
+      }
+      f.nome = nome;
+      f.valor = valor;
+      f.dia = dia;
+      const fimEd = document.getElementById('efFim').value;
+      const iniEd = document.getElementById('efInicio').value;
+      if (iniEd) f.inicio = iniEd;
+      if (fimEd && (iniEd || f.inicio) && fimEd < (iniEd || f.inicio)) { alert('O último mês não pode ser antes do mês de início.'); return; }
+      if (fimEd) f.fim = fimEd; else delete f.fim;
+      editandoFixa = null;
+      salvar();
+      mostrarFixas();
+    }
+
+    // Ajusta o valor só do mês escolhido
+    function salvarAjusteValor(id) {
+      const mes = document.getElementById('mesFixas').value;
+      const valor = parseFloat(document.getElementById('ajValor').value);
+
+      if (isNaN(valor) || valor <= 0) {
+        alert('Digite um valor maior que zero.');
+        return;
+      }
+
+      const f = fixas.find(x => x.id === id);
+      if (!f.ajustes) f.ajustes = {};
+      f.ajustes[mes] = valor;
+
+      // Se já estava paga, atualiza o valor lançado nos gastos
+      const mov = movs.find(m => m.origem === 'fixa' + id + '|' + mes);
+      if (mov) mov.valor = valor;
+
+      ajustandoValorFixa = null;
+      salvar();
+      mostrarFixas();
+      mostrarGastos();
+    }
+
+    function pagarFixa(id) {
+      const mes = document.getElementById('mesFixas').value;
+      const f = fixas.find(x => x.id === id);
+      const valor = valorDaFixaNoMes(f, mes);
+      const escolha = prompt('Como você pagou esta conta?\\n1 - Dinheiro\\n2 - Pix\\n3 - Cartão', '2');
+      if (escolha === null) return;
+      const mapa = { '1': 'Dinheiro', '2': 'Pix', '3': 'Cartão' };
+      const forma = mapa[escolha.trim()];
+      if (!forma) { alert('Escolha 1 para Dinheiro, 2 para Pix ou 3 para Cartão.'); return; }
+      f.pagos[mes] = { data: hojeTexto(), forma: forma };
+      movs = movs.filter(m => m.origem !== 'fixa' + id + '|' + mes);
+      movs.push({ id: Date.now(), descricao: f.nome + ' (' + mes + ')', valor: valor, tipo: 'gasto', categoria: 'Contas fixas', mes: mes, origem: 'fixa' + id + '|' + mes, forma: forma });
+      salvar();
+      mostrarFixas();
+      mostrarGastos();
+    }
+
+    function desfazerPagarFixa(id) {
+      const mes = document.getElementById('mesFixas').value;
+      const f = fixas.find(x => x.id === id);
+      delete f.pagos[mes];
+      movs = movs.filter(m => m.origem !== 'fixa' + id + '|' + mes);
+      salvar();
+      mostrarFixas();
+      mostrarGastos();
+    }
+
+    function mostrarFixas() {
+      const mesInput = document.getElementById('mesFixas');
+      if (!mesInput.value) mesInput.value = hojeTexto().substring(0, 7);
+      const mes = mesInput.value;
+      const hoje = hojeTexto();
+      const tot = { pago: 0, aberto: 0, atrasado: 0 };
+
+      const lista = document.getElementById('listaFixas');
+      lista.innerHTML = '';
+
+      if (fixas.length === 0) {
+        lista.innerHTML = '<div class="pequeno" style="margin-top:8px">Nenhuma conta fixa cadastrada. Use o formulário abaixo.</div>';
+      }
+
+      const fixasDoMes = fixas.filter(f => (!f.inicio || f.inicio <= mes) && (!f.fim || f.fim >= mes));
+      if (fixas.length && fixasDoMes.length === 0) lista.innerHTML = '<div class="pequeno" style="margin-top:8px">Nenhuma conta fixa neste mês.</div>';
+      fixasDoMes.slice().sort((x, y) => x.dia - y.dia).forEach(f => {
+        const ultimoDiaDoMes = new Date(parseInt(mes.substring(0, 4)), parseInt(mes.substring(5, 7)), 0).getDate();
+        const diaVenc = Math.min(f.dia, ultimoDiaDoMes);
+        const vencimento = mes + '-' + String(diaVenc).padStart(2, '0');
+        const valorMes = valorDaFixaNoMes(f, mes);
+        if (!f.pagos) f.pagos = {};
+        if (!f.ajustes) f.ajustes = {};
+        const pagou = f.pagos[mes];
+
+        let status, classe, fundo = '', botao;
+        if (pagou) {
+          status = 'Paga'; classe = 'pago'; tot.pago += valorMes;
+          botao = '<button class="mini cinza" onclick="desfazerPagarFixa(' + f.id + ')">Desfazer</button>';
+        } else if (vencimento < hoje) {
+          status = 'ATRASADA'; classe = 'atrasado'; fundo = ' fundo-atrasado'; tot.atrasado += valorMes;
+          botao = '<button class="mini verde" onclick="pagarFixa(' + f.id + ')">Marcar paga</button>';
+        } else {
+          status = 'A pagar'; classe = 'aberto'; tot.aberto += valorMes;
+          botao = '<button class="mini verde" onclick="pagarFixa(' + f.id + ')">Marcar paga</button>';
+        }
+
+        const div = document.createElement('div');
+        div.className = 'linha' + fundo;
+
+        if (editandoFixa === f.id) {
+          div.innerHTML = '<div class="edicao">' +
+            '<b>Editando conta fixa</b>' +
+            '<span class="rotulo">Nome</span><input id="efNome" type="text" value="' + f.nome.replace(/"/g, '&quot;') + '">' +
+            '<span class="rotulo">Valor padrão</span><input id="efValor" type="number" step="0.01" value="' + f.valor + '">' +
+            '<span class="rotulo">Dia do vencimento</span><input id="efDia" type="number" min="1" max="31" value="' + f.dia + '">' +
+            '<span class="rotulo">Mês de início</span><input id="efInicio" type="month" value="' + (f.inicio || '') + '">' +
+            '<span class="rotulo">Último mês (deixe vazio se ainda paga)</span><input id="efFim" type="month" value="' + (f.fim || '') + '">' +
+            '<div class="pequeno" style="margin-top:6px">Se mudar o valor, ele vale a partir do mês que está aberto na tela. Meses anteriores mantêm o valor antigo.</div>' +
+            '<div class="botoes" style="margin-top:10px">' +
+              '<button class="mini verde" onclick="salvarEdicaoFixa(' + f.id + ')">Salvar</button>' +
+              '<button class="mini cinza" onclick="cancelarFixa()">Cancelar</button>' +
+            '</div></div>';
+        } else if (ajustandoValorFixa === f.id) {
+          div.innerHTML = '<div class="edicao">' +
+            '<b>' + f.nome + ' - valor de ' + mes + '</b>' +
+            '<span class="rotulo">Valor deste mês</span><input id="ajValor" type="number" step="0.01" value="' + valorMes + '">' +
+            '<div class="botoes" style="margin-top:10px">' +
+              '<button class="mini verde" onclick="salvarAjusteValor(' + f.id + ')">Salvar</button>' +
+              '<button class="mini cinza" onclick="cancelarFixa()">Cancelar</button>' +
+            '</div></div>';
+        } else {
+          const ajustado = (f.ajustes && f.ajustes[mes] !== undefined) ? ' (ajustado)' : '';
+          div.innerHTML = '<div class="info"><div>' + f.nome + '</div>' +
+            '<div class="pequeno">' + dinheiro(valorMes) + ajustado + ' · vence dia ' + diaVenc + '</div>' +
+            (f.fim ? '<div class="pequeno" style="color:#7f8c8d">' + (f.fim === mes ? 'Último mês' : 'Encerrada após ' + f.fim) + '</div>' : '') +
+            '<div class="' + classe + '">' + status + (status==='ATRASADO' ? ' · mês: ' + mes : '') + '</div>' +
+        (pagou ? '<div class="pequeno">Forma: ' + ((typeof pagou === 'object' && pagou.forma) ? pagou.forma : 'não informada') + '</div>' : '') +
+        (pagou ? '<div class="pequeno">Forma: ' + ((typeof pagou === 'object' && pagou.forma) ? pagou.forma : 'não informada') + '</div>' : '') +
+            '</div>' +
+            '<div class="botoes">' + botao +
+            '<button class="mini azul" onclick="abrirAjusteValor(' + f.id + ')">Valor do mês</button>' +
+            '<button class="mini azul" onclick="abrirEdicaoFixa(' + f.id + ')">Editar</button>' +
+            (f.fim && f.fim <= mes
+              ? '<button class="mini verde" onclick="reativarFixa(' + f.id + ')">Reativar</button>'
+              : '<button class="mini cinza" onclick="encerrarFixa(' + f.id + ')">Encerrar</button>') +
+            '<button class="mini x" onclick="removerFixa(' + f.id + ')">X</button></div>';
+        }
+        lista.appendChild(div);
+      });
+
+      document.getElementById('fxPago').textContent = dinheiro(tot.pago);
+      document.getElementById('fxAberto').textContent = dinheiro(tot.aberto);
+      document.getElementById('fxAtrasado').textContent = dinheiro(tot.atrasado);
+    }
+
+    // ====== GASTOS ======
+    function atualizarCategorias() {
+      const tipo = document.getElementById('tipo').value;
+      const lista = tipo === 'gasto' ? categoriasGasto : categoriasEntrada;
+      const sel = document.getElementById('categoria');
+      sel.innerHTML = '';
+      lista.forEach(c => {
+        const op = document.createElement('option');
+        op.value = c; op.textContent = c;
+        sel.appendChild(op);
+      });
+    }
+
+    function adicionarMov() {
+      const descricao = document.getElementById('descricao').value.trim();
+      const valor = parseFloat(document.getElementById('valor').value);
+      const tipo = document.getElementById('tipo').value;
+      const categoria = document.getElementById('categoria').value;
+      const forma = document.getElementById('formaMov').value;
+
+      if (!descricao || isNaN(valor) || valor <= 0) {
+        alert('Preencha a descrição e um valor maior que zero.');
+        return;
+      }
+
+      movs.push({ id: Date.now(), descricao: descricao, valor: valor, tipo: tipo, categoria: categoria, mes: document.getElementById('mesSelecionado').value, forma: forma });
+      salvar();
+      document.getElementById('descricao').value = '';
+      document.getElementById('valor').value = '';
+      mostrarGastos();
+    }
+
+    function removerMov(id) {
+      const mov = movs.find(m => m.id === id);
+      // Se veio de um aluno ou de uma conta fixa, também desmarca o pagamento lá
+      if (mov && mov.origem) {
+        const partes = mov.origem.split('|');
+        if (partes[0].indexOf('fixa') === 0) {
+          const fx = fixas.find(f => 'fixa' + f.id === partes[0]);
+          if (fx) delete fx.pagos[partes[1]];
+        } else {
+          const aluno = alunos.find(a => String(a.id) === partes[0]);
+          if (aluno) delete aluno.pagos[partes[1]];
+        }
+      }
+      movs = movs.filter(m => m.id !== id);
+      salvar();
+      mostrarGastos();
+      mostrarAlunos();
+      mostrarFixas();
+    }
+
+    function mostrarGastos() {
+      let entradas = 0, gastos = 0;
+      const porCat = {};
+      const lista = document.getElementById('listaMov');
+      lista.innerHTML = '';
+
+      const mesAtual = document.getElementById('mesSelecionado').value || hojeTexto().substring(0,7);
+      const movimentosMes = movs.filter(m => {
+        let mm=m.mes || (m.origem && m.origem.split('|')[1]) || (m.descricao && (m.descricao.match(/\((\d{4}-\d{2})\)/)||[])[1]);
+        return mm ? mm===mesAtual : true;
+      });
+      if (movimentosMes.length === 0) {
+        lista.innerHTML = '<div class="pequeno">Nenhuma movimentação neste mês.</div>';
+      }
+      movimentosMes.slice().reverse().forEach(m => {
+        if (m.tipo === 'entrada') { entradas += m.valor; }
+        else { gastos += m.valor; porCat[m.categoria] = (porCat[m.categoria] || 0) + m.valor; }
+
+        const div = document.createElement('div');
+        div.className = 'linha';
+        div.innerHTML = '<div class="info"><div>' + m.descricao + '</div><div class="pequeno">' + m.categoria + '</div></div>' +
+          '<span class="' + (m.tipo === 'entrada' ? 'positivo' : 'negativo') + '">' + (m.tipo === 'gasto' ? '- ' : '+ ') + dinheiro(m.valor) + '</span>' +
+          '<button class="mini x" onclick="removerMov(' + m.id + ')">X</button>';
+        lista.appendChild(div);
+      });
+
+      const saldo = entradas - gastos;
+      const elSaldo = document.getElementById('saldo');
+      elSaldo.textContent = dinheiro(saldo);
+      elSaldo.className = 'saldo ' + (saldo >= 0 ? 'positivo' : 'negativo');
+      document.getElementById('totEntradas').textContent = dinheiro(entradas);
+      document.getElementById('totGastos').textContent = dinheiro(gastos);
+      const formasEntradas = { 'Dinheiro': 0, 'Pix': 0, 'Cartão': 0 };
+      const formasGastos = { 'Dinheiro': 0, 'Pix': 0, 'Cartão': 0 };
+      movimentosMes.forEach(m => { const alvo = m.tipo === 'entrada' ? formasEntradas : formasGastos; if (alvo[m.forma] !== undefined) alvo[m.forma] += m.valor; });
+      desenharFormas('gastosFormasEntrada', formasEntradas);
+      desenharFormas('gastosFormasGasto', formasGastos);
+
+      const boxCat = document.getElementById('porCategoria');
+      boxCat.innerHTML = '';
+      const nomes = Object.keys(porCat);
+      if (nomes.length === 0) {
+        boxCat.innerHTML = '<div class="pequeno">Sem gastos registrados.</div>';
+      }
+      nomes.forEach(c => {
+        const div = document.createElement('div');
+        div.className = 'linha';
+        div.innerHTML = '<span>' + c + '</span><span class="negativo">' + dinheiro(porCat[c]) + '</span>';
+        boxCat.appendChild(div);
+      });
+      if (typeof mostrarResumo === 'function') mostrarResumo();
+    }
+
+    function mostrarResumo() {
+      const mes=document.getElementById('mesResumo').value || document.getElementById('mesSelecionado').value || hojeTexto().substring(0,7);
+      const arr=movs.filter(m => {
+        let mm=m.mes || (m.origem && m.origem.split('|')[1]) || (m.descricao && (m.descricao.match(/\((\d{4}-\d{2})\)/)||[])[1]);
+        return mm ? mm===mes : true;
+      });
+      const entradas=arr.filter(m=>m.tipo==='entrada').reduce((s,m)=>s+m.valor,0);
+      const gastos=arr.filter(m=>m.tipo==='gasto').reduce((s,m)=>s+m.valor,0);
+      const formasEntradas = { 'Dinheiro': 0, 'Pix': 0, 'Cartão': 0 };
+      const formasGastos = { 'Dinheiro': 0, 'Pix': 0, 'Cartão': 0 };
+      arr.forEach(m => { const alvo = m.tipo === 'entrada' ? formasEntradas : formasGastos; if (alvo[m.forma] !== undefined) alvo[m.forma] += m.valor; });
+      desenharFormas('sumFormasEntrada', formasEntradas);
+      desenharFormas('sumFormasGasto', formasGastos);
+      const saldo=entradas-gastos;
+      document.getElementById('sumEntradas').textContent=dinheiro(entradas);
+      document.getElementById('sumGastos').textContent=dinheiro(gastos);
+      const el=document.getElementById('sumSaldo'); el.textContent=dinheiro(saldo); el.className='saldo '+(saldo>=0?'positivo':'negativo');
+      const pend=alunos.filter(a=>!a.pagos[mes] && (!a.inicio||a.inicio<=mes) && (!a.fim||a.fim>=mes)).reduce((s,a)=>s+valorAlunoNoMes(a,mes),0);
+      document.getElementById('sumPendencias').textContent='Mensalidades em aberto/atrasadas no mês: '+dinheiro(pend);
+    }
+
+    // ====== CÓPIA DE SEGURANÇA ======
+    function montarCopia() {
+      return JSON.stringify({ app: 'minhas-financas', versao: 1, data: new Date().toISOString(), alunos: alunos, movs: movs, fixas: fixas });
+    }
+
+    // Copia os dados como texto (funciona em qualquer navegador, inclusive no Acode)
+    function copiarCopia() {
+      const caixa = document.getElementById('textoCopia');
+      caixa.value = montarCopia();
+      caixa.focus(); caixa.select();
+      let copiou = false;
+      try { copiou = document.execCommand('copy'); } catch (e) {}
+      const terminar = function (okCopia) {
+        localStorage.setItem('ultima_copia', hojeTexto());
+        mostrarInfoCopia();
+        alert(okCopia
+          ? 'Cópia copiada! Agora cole numa nota ou mande para você no WhatsApp.'
+          : 'O texto da cópia está na caixa. Toque e segure nele, escolha "Selecionar tudo" e depois "Copiar".');
+      };
+      if (!copiou && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(caixa.value).then(function () { terminar(true); }, function () { terminar(false); });
+      } else {
+        terminar(copiou);
+      }
+    }
+
+    function aplicarCopia(texto) {
+      try {
+        const d = JSON.parse(texto.trim());
+        if (d.app !== 'minhas-financas' || !Array.isArray(d.alunos) || !Array.isArray(d.movs) || !Array.isArray(d.fixas)) throw new Error('formato');
+        if (!confirm('Restaurar esta cópia? Ela vai SUBSTITUIR tudo o que está no app agora (' + alunos.length + ' aluno(s), ' + fixas.length + ' conta(s) fixa(s), ' + movs.length + ' lançamento(s)). A cópia tem ' + d.alunos.length + ' aluno(s), ' + d.fixas.length + ' conta(s) fixa(s) e ' + d.movs.length + ' lançamento(s).')) return false;
+        alunos = d.alunos; movs = d.movs; fixas = d.fixas;
+        salvar();
+        mostrarAlunos(); mostrarFixas(); mostrarGastos(); mostrarResumo();
+        alert('Cópia restaurada com sucesso.');
+        return true;
+      } catch (e) {
+        alert('Este texto não parece ser uma cópia deste app. Nada foi alterado.');
+        return false;
+      }
+    }
+
+    function restaurarTexto() {
+      const caixa = document.getElementById('textoCopia');
+      if (!caixa.value.trim()) { alert('Cole o texto da cópia na caixa primeiro.'); return; }
+      if (aplicarCopia(caixa.value)) caixa.value = '';
+    }
+
+    // Opcional (só funciona em navegadores que baixam arquivos, como o Chrome)
+    function baixarCopia() {
+      const blob = new Blob([montarCopia()], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'copia-financas-' + hojeTexto() + '.json';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+      localStorage.setItem('ultima_copia', hojeTexto());
+      mostrarInfoCopia();
+    }
+
+    function restaurarCopia(input) {
+      const arq = input.files && input.files[0];
+      if (!arq) return;
+      const leitor = new FileReader();
+      leitor.onload = function () { aplicarCopia(leitor.result); input.value = ''; };
+      leitor.readAsText(arq);
+    }
+
+    function mostrarInfoCopia() {
+      const el = document.getElementById('infoCopia');
+      if (!el) return;
+      const u = localStorage.getItem('ultima_copia');
+      el.textContent = u ? 'Última cópia feita em: ' + u.split('-').reverse().join('/') : 'Você ainda não fez nenhuma cópia neste aparelho.';
+    }
+
+    // ====== COMEÇO ======
+    const mesInicial=hojeTexto().substring(0,7);
+    ['mesSelecionado','mesFixas','mesResumo','mesGastos'].forEach(id=>document.getElementById(id).value=mesInicial);
+    atualizarCategorias();
+    mostrarAlunos();
+    mostrarFixas();
+    mostrarGastos();
+    mostrarResumo();
+    mostrarInfoCopia();
+  </script>
+</body>
+</html>
