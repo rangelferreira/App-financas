@@ -1,0 +1,21 @@
+MINHAS FINANÇAS — PWA
+
+Arquivos:
+- index.html: seu sistema financeiro
+- manifest.webmanifest: nome, ícone e modo de abertura do app
+- service-worker.js: cache básico para abrir a interface sem conexão após o primeiro acesso
+- icons/: ícones do aplicativo
+
+COMO PUBLICAR:
+1. Abra o repositório App-financas no GitHub.
+2. Envie/substitua os arquivos do projeto mantendo esta estrutura na raiz:
+   index.html
+   manifest.webmanifest
+   service-worker.js
+   pasta icons/
+3. Aguarde o GitHub Pages concluir a publicação.
+4. No Android, abra o endereço do site no Chrome.
+5. Toque nos três pontinhos e escolha "Instalar app" ou "Adicionar à tela inicial".
+
+OBSERVAÇÃO:
+O cache offline mantém a interface disponível, mas recursos que dependem de internet não passam a funcionar offline automaticamente. Confira também se os dados do sistema estão sendo salvos no próprio navegador e faça backup periódico.

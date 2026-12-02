@@ -42,6 +42,12 @@
     .edicao { background: #eef3fa; padding: 10px; border-radius: 8px; margin: 6px 0; width: 100%; }
     .edicao .rotulo { font-size: 13px; color: #1f3a5f; margin-top: 8px; display: block; }
   </style>
+
+  <meta name="theme-color" content="#1f3a5f">
+  <meta name="description" content="Controle suas entradas, gastos e contas fixas.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+
 </head>
 <body>
   <div class="container">
@@ -70,19 +76,6 @@
         <div id="sumFormasGasto" class="formas"></div>
         <div id="sumPendencias" class="pequeno" style="margin-top:12px"></div>
       </div>
-
-      <div class="card">
-        <h3>Cópia de segurança</h3>
-        <div class="pequeno">Seus dados ficam só neste navegador. Copie o texto abaixo de vez em quando e guarde numa nota ou mande para você no WhatsApp. Para restaurar, cole o texto na caixa e toque em Restaurar.</div>
-        <button class="btn" onclick="copiarCopia()">Copiar cópia dos dados</button>
-        <textarea id="textoCopia" rows="4" placeholder="A cópia aparece aqui. Para restaurar, cole o texto aqui." style="width:100%;margin-top:8px"></textarea>
-        <button class="btn" style="background:#2e6fbd" onclick="restaurarTexto()">Restaurar do texto colado</button>
-        <div class="pequeno" style="margin-top:10px">Só no Chrome (não use no Acode): </div>
-        <button class="btn" style="background:#7f8c8d" onclick="baixarCopia()">Baixar como arquivo</button>
-        <button class="btn" style="background:#7f8c8d" onclick="document.getElementById('arquivoCopia').click()">Restaurar de um arquivo</button>
-        <input id="arquivoCopia" type="file" accept=".json,application/json" class="oculto" onchange="restaurarCopia(this)">
-        <div id="infoCopia" class="pequeno" style="margin-top:8px"></div>
-      </div>
     </div>
 
     <!-- ========== TELA DOS ALUNOS ========== -->
@@ -101,8 +94,6 @@
 
       <div class="card">
         <h3>Mensalidades do mês</h3>
-        <input id="buscaAluno" type="search" placeholder="Pesquisar aluno pelo nome..." oninput="mostrarAlunos()">
-        <div id="contaBusca" class="pequeno" style="margin-top:6px"></div>
         <div id="listaAlunos"></div>
       </div>
 
@@ -187,8 +178,6 @@
         <input id="fixaNome" type="text" placeholder="Nome (ex: Água, Financiamento)">
         <input id="fixaValor" type="number" step="0.01" placeholder="Valor padrão (ex: 120.00)">
         <input id="fixaDia" type="number" min="1" max="31" placeholder="Dia do vencimento (1 a 31)">
-        <label class="pequeno">Mês de início da conta</label>
-        <input id="fixaInicio" type="month">
         <button class="btn" onclick="adicionarFixa()">Cadastrar conta fixa</button>
       </div>
     </div>
@@ -276,38 +265,11 @@
       mostrarAlunos();
     }
 
-    // Encerra o aluno: ele continua no histórico até o último mês escolhido
-    function encerrarAluno(id) {
-      const aluno = alunos.find(a => a.id === id);
-      const mesAtual = document.getElementById('mesSelecionado').value;
-      const resp = prompt('Qual foi o ÚLTIMO mês deste aluno com você?\nUse o formato AAAA-MM (ex: ' + mesAtual + ').\nEle continua aparecendo nesse mês e nos anteriores, e some dos seguintes.', mesAtual);
-      if (resp === null) return;
-      const mesFim = resp.trim();
-      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mesFim)) { alert('Mês inválido. Use o formato AAAA-MM, por exemplo ' + mesAtual + '.'); return; }
-      if (aluno.inicio && mesFim < aluno.inicio) { alert('O último mês não pode ser antes do mês de início (' + aluno.inicio + ').'); return; }
-      aluno.fim = mesFim;
-      salvar();
-      mostrarAlunos();
-      mostrarResumo();
-    }
-
-    function reativarAluno(id) {
-      const aluno = alunos.find(a => a.id === id);
-      if (!confirm('Reativar este aluno? Ele volta a aparecer em todos os meses a partir do início.')) return;
-      delete aluno.fim;
-      salvar();
-      mostrarAlunos();
-      mostrarResumo();
-    }
-
     function removerAluno(id) {
-      if (!confirm('APAGAR DE VEZ este aluno? Todo o histórico de pagamentos dele será apagado. Se ele só saiu da escola, use "Encerrar" para manter o histórico.')) return;
+      if (!confirm('Remover este aluno? O histórico de pagamentos dele será apagado.')) return;
       alunos = alunos.filter(a => a.id !== id);
-      // Também tira das entradas as mensalidades já lançadas por esse aluno
-      movs = movs.filter(m => !(m.origem && m.origem.split('|')[0] === String(id)));
       salvar();
       mostrarAlunos();
-      mostrarGastos();
     }
 
     function abrirEdicaoAluno(id) {
@@ -332,20 +294,11 @@
       }
 
       const aluno = alunos.find(a => a.id === id);
-      if (valor !== aluno.valor) {
-        const mesEd = document.getElementById('mesSelecionado').value;
-        const mesAntes = (function (m) { let y = +m.substring(0,4), mo = +m.substring(5,7) - 1; if (mo < 1) { mo = 12; y--; } return y + '-' + String(mo).padStart(2,'0'); })(mesEd);
-        if (!aluno.historicoValor) aluno.historicoValor = [];
-        aluno.historicoValor.push({ ate: mesAntes, valor: aluno.valor });
-      }
       aluno.nome = nome;
       aluno.valor = valor;
       aluno.dia = dia;
       aluno.turno = turno;
       aluno.inicio = document.getElementById('edInicio').value || aluno.inicio || '';
-      const fimEd = document.getElementById('edFim').value;
-      if (fimEd && aluno.inicio && fimEd < aluno.inicio) { alert('O último mês não pode ser antes do mês de início.'); return; }
-      if (fimEd) aluno.fim = fimEd; else delete aluno.fim;
       editandoAluno = null;
       salvar();
       mostrarAlunos();
@@ -362,7 +315,7 @@
       if (!forma) { alert('Escolha 1 para Dinheiro, 2 para Pix ou 3 para Cartão.'); return; }
       aluno.pagos[mes] = { data: hojeTexto(), forma: forma };
       movs = movs.filter(m => m.origem !== id + '|' + mes);
-      movs.push({ id: Date.now(), descricao: 'Mensalidade - ' + aluno.nome + ' (' + mes + ')', valor: valorAlunoNoMes(aluno, mes), tipo: 'entrada', categoria: 'Mensalidade', mes: mes, origem: id + '|' + mes, forma: forma });
+      movs.push({ id: Date.now(), descricao: 'Mensalidade - ' + aluno.nome + ' (' + mes + ')', valor: aluno.valor, tipo: 'entrada', categoria: 'Mensalidade', mes: mes, origem: id + '|' + mes, forma: forma });
       salvar();
       mostrarAlunos();
       mostrarGastos();
@@ -379,18 +332,8 @@
       mostrarGastos();
     }
 
-    // Valor da mensalidade num mês: reajustes valem só do mês em que foram feitos em diante
-    function valorAlunoNoMes(a, mes) {
-      if (a.historicoValor && a.historicoValor.length) {
-        const vigentes = a.historicoValor.filter(h => h.ate >= mes).sort((x, y) => x.ate < y.ate ? -1 : 1);
-        if (vigentes.length) return vigentes[0].valor;
-      }
-      return a.valor;
-    }
-
     // Desenha uma linha de aluno (ou o formulário de edição dele)
     function criarLinhaAluno(a, mes, hoje, totais) {
-      const valorMes = valorAlunoNoMes(a, mes);
       const ultimoDiaDoMes = new Date(parseInt(mes.substring(0, 4)), parseInt(mes.substring(5, 7)), 0).getDate();
       const diaVenc = Math.min(a.dia, ultimoDiaDoMes);
       const vencimento = mes + '-' + String(diaVenc).padStart(2, '0');
@@ -399,7 +342,7 @@
       if (a.inicio) {
         let cursor = a.inicio;
         const hojeMes = hoje.substring(0,7);
-        while (cursor < hojeMes && (!a.fim || cursor <= a.fim)) {
+        while (cursor < hojeMes) {
           const ult = new Date(parseInt(cursor.substring(0,4)), parseInt(cursor.substring(5,7)), 0).getDate();
           const venc = cursor + '-' + String(Math.min(a.dia,ult)).padStart(2,'0');
           if (!a.pagos[cursor] && venc < hoje) mesesPendentes.push(cursor);
@@ -410,15 +353,15 @@
 
       let status, classe, fundo = '', botao;
       if (pagou) {
-        status = 'Pago'; classe = 'pago'; totais.recebido += valorMes;
+        status = 'Pago'; classe = 'pago'; totais.recebido += a.valor;
         const formaAluno = (typeof pagou === 'object' && pagou.forma) ? pagou.forma : null;
-        if (formaAluno && totais.formas[formaAluno] !== undefined) totais.formas[formaAluno] += valorMes;
+        if (formaAluno && totais.formas[formaAluno] !== undefined) totais.formas[formaAluno] += a.valor;
         botao = '<button class="mini cinza" onclick="desmarcarPago(' + a.id + ')">Desfazer</button>';
       } else if (vencimento < hoje) {
-        status = 'ATRASADO'; classe = 'atrasado'; fundo = ' fundo-atrasado'; totais.atrasado += valorMes;
+        status = 'ATRASADO'; classe = 'atrasado'; fundo = ' fundo-atrasado'; totais.atrasado += a.valor;
         botao = '<button class="mini verde" onclick="marcarPago(' + a.id + ')">Marcar pago</button>';
       } else {
-        status = 'Em aberto'; classe = 'aberto'; totais.aberto += valorMes;
+        status = 'Em aberto'; classe = 'aberto'; totais.aberto += a.valor;
         botao = '<button class="mini verde" onclick="marcarPago(' + a.id + ')">Marcar pago</button>';
       }
 
@@ -429,10 +372,9 @@
         div.innerHTML = '<div class="edicao">' +
           '<b>Editando aluno</b>' +
           '<span class="rotulo">Nome</span><input id="edNome" type="text" value="' + a.nome.replace(/"/g, '&quot;') + '">' +
-          '<span class="rotulo">Valor da mensalidade (vale a partir do mês aberto na tela)</span><input id="edValor" type="number" step="0.01" value="' + valorMes + '">' +
+          '<span class="rotulo">Valor da mensalidade</span><input id="edValor" type="number" step="0.01" value="' + a.valor + '">' +
           '<span class="rotulo">Dia do vencimento</span><input id="edDia" type="number" min="1" max="31" value="' + a.dia + '">' +
           '<span class="rotulo">Mês de início</span><input id="edInicio" type="month" value="' + (a.inicio || '') + '">' +
-          '<span class="rotulo">Último mês com você (deixe vazio se ainda está)</span><input id="edFim" type="month" value="' + (a.fim || '') + '">' +
           '<span class="rotulo">Turno</span><select id="edTurno">' +
             '<option value="manha"' + ((a.turno || 'manha') === 'manha' ? ' selected' : '') + '>Manhã</option>' +
             '<option value="tarde"' + (a.turno === 'tarde' ? ' selected' : '') + '>Tarde</option></select>' +
@@ -444,29 +386,15 @@
       }
 
       div.innerHTML = '<div class="info"><div>' + a.nome + '</div>' +
-        '<div class="pequeno">' + dinheiro(valorMes) + ' · vence dia ' + diaVenc + '</div>' +
-        (a.fim ? '<div class="pequeno" style="color:#7f8c8d">' + (a.fim === mes ? 'Último mês com você' : 'Saiu após ' + a.fim) + '</div>' : '') +
+        '<div class="pequeno">' + dinheiro(a.valor) + ' · vence dia ' + diaVenc + '</div>' +
         '<div class="' + classe + '">' + status + (status==='ATRASADO' ? ' · mês: ' + mes : '') + '</div>' +
         (pagou ? '<div class="pequeno">Forma: ' + ((typeof pagou === 'object' && pagou.forma) ? pagou.forma : 'não informada') + '</div>' : '') +
         (pagou ? '<div class="pequeno">Forma: ' + ((typeof pagou === 'object' && pagou.forma) ? pagou.forma : 'não informada') + '</div>' : '') +
         (mesesPendentes.length ? '<div class="atrasado pequeno">Pendências: ' + mesesPendentes.join(', ') + '</div>' : '') + '</div>' +
         '<div class="botoes">' + botao +
         '<button class="mini azul" onclick="abrirEdicaoAluno(' + a.id + ')">Editar</button>' +
-        (a.fim && a.fim <= mes
-          ? '<button class="mini verde" onclick="reativarAluno(' + a.id + ')">Reativar</button>'
-          : '<button class="mini cinza" onclick="encerrarAluno(' + a.id + ')">Encerrar</button>') +
         '<button class="mini x" onclick="removerAluno(' + a.id + ')">X</button></div>';
       return div;
-    }
-
-    function normalizarTexto(t) {
-      return (t || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-    }
-    function combinaBusca(nome) {
-      const el = document.getElementById('buscaAluno');
-      const termo = el ? normalizarTexto(el.value) : '';
-      if (!termo) return true;
-      return normalizarTexto(nome).indexOf(termo) !== -1;
     }
 
     function mostrarAlunos() {
@@ -490,7 +418,7 @@
 
       turnos.forEach(t => {
         const doTurno = alunos
-          .filter(a => (a.turno || 'manha') === t.chave && (!a.inicio || a.inicio <= mes) && (!a.fim || a.fim >= mes) && combinaBusca(a.nome))
+          .filter(a => (a.turno || 'manha') === t.chave && (!a.inicio || a.inicio <= mes))
           .sort((x, y) => x.dia - y.dia);
 
         if (alunos.length === 0) return;
@@ -515,19 +443,6 @@
       document.getElementById('resAberto').textContent = dinheiro(totais.aberto);
       document.getElementById('resAtrasado').textContent = dinheiro(totais.atrasado);
       desenharFormas('alunosFormas', totais.formas);
-
-      const campo = document.getElementById('buscaAluno');
-      const aviso = document.getElementById('contaBusca');
-      if (campo && aviso) {
-        const termo = campo.value.trim();
-        if (!termo) { aviso.textContent = alunos.length + ' aluno(s) cadastrado(s) no total' + (alunos.filter(a => a.fim).length ? ' (' + alunos.filter(a => a.fim).length + ' já encerrado(s)).' : '.'); }
-        else {
-          const achados = alunos.filter(a => combinaBusca(a.nome));
-          aviso.textContent = achados.length
-            ? achados.length + ' aluno(s) encontrado(s) com "' + termo + '".'
-            : 'Nenhum aluno cadastrado com "' + termo + '".';
-        }
-      }
     }
 
     // ====== CONTAS FIXAS ======
@@ -541,18 +456,16 @@
         return;
       }
 
-      const inicioFixa = document.getElementById('fixaInicio').value || document.getElementById('mesFixas').value || hojeTexto().substring(0,7);
-      fixas.push({ id: Date.now(), nome: nome, valor: valor, dia: dia, inicio: inicioFixa, ajustes: {}, pagos: {} });
+      fixas.push({ id: Date.now(), nome: nome, valor: valor, dia: dia, ajustes: {}, pagos: {} });
       salvar();
       document.getElementById('fixaNome').value = '';
       document.getElementById('fixaValor').value = '';
       document.getElementById('fixaDia').value = '';
-      document.getElementById('fixaInicio').value = '';
       mostrarFixas();
     }
 
     function removerFixa(id) {
-      if (!confirm('APAGAR DE VEZ esta conta fixa? Todo o histórico e os gastos já lançados dela serão apagados. Se ela só acabou, use "Encerrar" para manter o histórico.')) return;
+      if (!confirm('Remover esta conta fixa? O histórico dela será apagado.')) return;
       fixas = fixas.filter(f => f.id !== id);
       movs = movs.filter(m => !(m.origem && m.origem.indexOf('fixa' + id + '|') === 0));
       salvar();
@@ -560,33 +473,8 @@
       mostrarGastos();
     }
 
-    // Valor da conta num mês: ajuste do mês > último valor padrão vigente até aquele mês > valor atual
-    function encerrarFixa(id) {
-      const f = fixas.find(x => x.id === id);
-      const mesAtual = document.getElementById('mesFixas').value;
-      const resp = prompt('Qual foi o ÚLTIMO mês desta conta?\nUse o formato AAAA-MM (ex: ' + mesAtual + ').\nEla continua aparecendo nesse mês e nos anteriores, e some dos seguintes.', mesAtual);
-      if (resp === null) return;
-      const mesFim = resp.trim();
-      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mesFim)) { alert('Mês inválido. Use o formato AAAA-MM, por exemplo ' + mesAtual + '.'); return; }
-      if (f.inicio && mesFim < f.inicio) { alert('O último mês não pode ser antes do mês de início (' + f.inicio + ').'); return; }
-      f.fim = mesFim;
-      salvar(); mostrarFixas(); mostrarGastos();
-    }
-
-    function reativarFixa(id) {
-      const f = fixas.find(x => x.id === id);
-      if (!confirm('Reativar esta conta? Ela volta a aparecer em todos os meses a partir do início.')) return;
-      delete f.fim;
-      salvar(); mostrarFixas(); mostrarGastos();
-    }
-
     function valorDaFixaNoMes(f, mes) {
-      if (f.ajustes && f.ajustes[mes] !== undefined) return f.ajustes[mes];
-      if (f.historicoValor && f.historicoValor.length) {
-        const vigentes = f.historicoValor.filter(h => h.ate >= mes).sort((a, b) => a.ate < b.ate ? -1 : 1);
-        if (vigentes.length) return vigentes[0].valor;
-      }
-      return f.valor;
+      return (f.ajustes && f.ajustes[mes] !== undefined) ? f.ajustes[mes] : f.valor;
     }
 
     function abrirEdicaoFixa(id) {
@@ -619,21 +507,9 @@
       }
 
       const f = fixas.find(x => x.id === id);
-      const mesEdicao = document.getElementById('mesFixas').value;
-      if (valor !== f.valor) {
-        // meses anteriores ao mês que você está vendo continuam com o valor antigo
-        const mesAntes = (function (m) { let y = +m.substring(0,4), mo = +m.substring(5,7) - 1; if (mo < 1) { mo = 12; y--; } return y + '-' + String(mo).padStart(2,'0'); })(mesEdicao);
-        if (!f.historicoValor) f.historicoValor = [];
-        f.historicoValor.push({ ate: mesAntes, valor: f.valor });
-      }
       f.nome = nome;
       f.valor = valor;
       f.dia = dia;
-      const fimEd = document.getElementById('efFim').value;
-      const iniEd = document.getElementById('efInicio').value;
-      if (iniEd) f.inicio = iniEd;
-      if (fimEd && (iniEd || f.inicio) && fimEd < (iniEd || f.inicio)) { alert('O último mês não pode ser antes do mês de início.'); return; }
-      if (fimEd) f.fim = fimEd; else delete f.fim;
       editandoFixa = null;
       salvar();
       mostrarFixas();
@@ -704,9 +580,7 @@
         lista.innerHTML = '<div class="pequeno" style="margin-top:8px">Nenhuma conta fixa cadastrada. Use o formulário abaixo.</div>';
       }
 
-      const fixasDoMes = fixas.filter(f => (!f.inicio || f.inicio <= mes) && (!f.fim || f.fim >= mes));
-      if (fixas.length && fixasDoMes.length === 0) lista.innerHTML = '<div class="pequeno" style="margin-top:8px">Nenhuma conta fixa neste mês.</div>';
-      fixasDoMes.slice().sort((x, y) => x.dia - y.dia).forEach(f => {
+      fixas.slice().sort((x, y) => x.dia - y.dia).forEach(f => {
         const ultimoDiaDoMes = new Date(parseInt(mes.substring(0, 4)), parseInt(mes.substring(5, 7)), 0).getDate();
         const diaVenc = Math.min(f.dia, ultimoDiaDoMes);
         const vencimento = mes + '-' + String(diaVenc).padStart(2, '0');
@@ -736,9 +610,6 @@
             '<span class="rotulo">Nome</span><input id="efNome" type="text" value="' + f.nome.replace(/"/g, '&quot;') + '">' +
             '<span class="rotulo">Valor padrão</span><input id="efValor" type="number" step="0.01" value="' + f.valor + '">' +
             '<span class="rotulo">Dia do vencimento</span><input id="efDia" type="number" min="1" max="31" value="' + f.dia + '">' +
-            '<span class="rotulo">Mês de início</span><input id="efInicio" type="month" value="' + (f.inicio || '') + '">' +
-            '<span class="rotulo">Último mês (deixe vazio se ainda paga)</span><input id="efFim" type="month" value="' + (f.fim || '') + '">' +
-            '<div class="pequeno" style="margin-top:6px">Se mudar o valor, ele vale a partir do mês que está aberto na tela. Meses anteriores mantêm o valor antigo.</div>' +
             '<div class="botoes" style="margin-top:10px">' +
               '<button class="mini verde" onclick="salvarEdicaoFixa(' + f.id + ')">Salvar</button>' +
               '<button class="mini cinza" onclick="cancelarFixa()">Cancelar</button>' +
@@ -755,7 +626,6 @@
           const ajustado = (f.ajustes && f.ajustes[mes] !== undefined) ? ' (ajustado)' : '';
           div.innerHTML = '<div class="info"><div>' + f.nome + '</div>' +
             '<div class="pequeno">' + dinheiro(valorMes) + ajustado + ' · vence dia ' + diaVenc + '</div>' +
-            (f.fim ? '<div class="pequeno" style="color:#7f8c8d">' + (f.fim === mes ? 'Último mês' : 'Encerrada após ' + f.fim) + '</div>' : '') +
             '<div class="' + classe + '">' + status + (status==='ATRASADO' ? ' · mês: ' + mes : '') + '</div>' +
         (pagou ? '<div class="pequeno">Forma: ' + ((typeof pagou === 'object' && pagou.forma) ? pagou.forma : 'não informada') + '</div>' : '') +
         (pagou ? '<div class="pequeno">Forma: ' + ((typeof pagou === 'object' && pagou.forma) ? pagou.forma : 'não informada') + '</div>' : '') +
@@ -763,9 +633,6 @@
             '<div class="botoes">' + botao +
             '<button class="mini azul" onclick="abrirAjusteValor(' + f.id + ')">Valor do mês</button>' +
             '<button class="mini azul" onclick="abrirEdicaoFixa(' + f.id + ')">Editar</button>' +
-            (f.fim && f.fim <= mes
-              ? '<button class="mini verde" onclick="reativarFixa(' + f.id + ')">Reativar</button>'
-              : '<button class="mini cinza" onclick="encerrarFixa(' + f.id + ')">Encerrar</button>') +
             '<button class="mini x" onclick="removerFixa(' + f.id + ')">X</button></div>';
         }
         lista.appendChild(div);
@@ -898,85 +765,8 @@
       document.getElementById('sumEntradas').textContent=dinheiro(entradas);
       document.getElementById('sumGastos').textContent=dinheiro(gastos);
       const el=document.getElementById('sumSaldo'); el.textContent=dinheiro(saldo); el.className='saldo '+(saldo>=0?'positivo':'negativo');
-      const pend=alunos.filter(a=>!a.pagos[mes] && (!a.inicio||a.inicio<=mes) && (!a.fim||a.fim>=mes)).reduce((s,a)=>s+valorAlunoNoMes(a,mes),0);
+      const pend=alunos.filter(a=>!a.pagos[mes] && (!a.inicio||a.inicio<=mes)).reduce((s,a)=>s+a.valor,0);
       document.getElementById('sumPendencias').textContent='Mensalidades em aberto/atrasadas no mês: '+dinheiro(pend);
-    }
-
-    // ====== CÓPIA DE SEGURANÇA ======
-    function montarCopia() {
-      return JSON.stringify({ app: 'minhas-financas', versao: 1, data: new Date().toISOString(), alunos: alunos, movs: movs, fixas: fixas });
-    }
-
-    // Copia os dados como texto (funciona em qualquer navegador, inclusive no Acode)
-    function copiarCopia() {
-      const caixa = document.getElementById('textoCopia');
-      caixa.value = montarCopia();
-      caixa.focus(); caixa.select();
-      let copiou = false;
-      try { copiou = document.execCommand('copy'); } catch (e) {}
-      const terminar = function (okCopia) {
-        localStorage.setItem('ultima_copia', hojeTexto());
-        mostrarInfoCopia();
-        alert(okCopia
-          ? 'Cópia copiada! Agora cole numa nota ou mande para você no WhatsApp.'
-          : 'O texto da cópia está na caixa. Toque e segure nele, escolha "Selecionar tudo" e depois "Copiar".');
-      };
-      if (!copiou && navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(caixa.value).then(function () { terminar(true); }, function () { terminar(false); });
-      } else {
-        terminar(copiou);
-      }
-    }
-
-    function aplicarCopia(texto) {
-      try {
-        const d = JSON.parse(texto.trim());
-        if (d.app !== 'minhas-financas' || !Array.isArray(d.alunos) || !Array.isArray(d.movs) || !Array.isArray(d.fixas)) throw new Error('formato');
-        if (!confirm('Restaurar esta cópia? Ela vai SUBSTITUIR tudo o que está no app agora (' + alunos.length + ' aluno(s), ' + fixas.length + ' conta(s) fixa(s), ' + movs.length + ' lançamento(s)). A cópia tem ' + d.alunos.length + ' aluno(s), ' + d.fixas.length + ' conta(s) fixa(s) e ' + d.movs.length + ' lançamento(s).')) return false;
-        alunos = d.alunos; movs = d.movs; fixas = d.fixas;
-        salvar();
-        mostrarAlunos(); mostrarFixas(); mostrarGastos(); mostrarResumo();
-        alert('Cópia restaurada com sucesso.');
-        return true;
-      } catch (e) {
-        alert('Este texto não parece ser uma cópia deste app. Nada foi alterado.');
-        return false;
-      }
-    }
-
-    function restaurarTexto() {
-      const caixa = document.getElementById('textoCopia');
-      if (!caixa.value.trim()) { alert('Cole o texto da cópia na caixa primeiro.'); return; }
-      if (aplicarCopia(caixa.value)) caixa.value = '';
-    }
-
-    // Opcional (só funciona em navegadores que baixam arquivos, como o Chrome)
-    function baixarCopia() {
-      const blob = new Blob([montarCopia()], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'copia-financas-' + hojeTexto() + '.json';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
-      localStorage.setItem('ultima_copia', hojeTexto());
-      mostrarInfoCopia();
-    }
-
-    function restaurarCopia(input) {
-      const arq = input.files && input.files[0];
-      if (!arq) return;
-      const leitor = new FileReader();
-      leitor.onload = function () { aplicarCopia(leitor.result); input.value = ''; };
-      leitor.readAsText(arq);
-    }
-
-    function mostrarInfoCopia() {
-      const el = document.getElementById('infoCopia');
-      if (!el) return;
-      const u = localStorage.getItem('ultima_copia');
-      el.textContent = u ? 'Última cópia feita em: ' + u.split('-').reverse().join('/') : 'Você ainda não fez nenhuma cópia neste aparelho.';
     }
 
     // ====== COMEÇO ======
@@ -987,7 +777,15 @@
     mostrarFixas();
     mostrarGastos();
     mostrarResumo();
-    mostrarInfoCopia();
   </script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./service-worker.js').catch(console.error);
+    });
+  }
+</script>
+
 </body>
 </html>
